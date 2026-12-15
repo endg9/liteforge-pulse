@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiteForge Pulse — LitVM Testnet Live Dashboard & On-Chain Wall</title>
+<meta name="description" content="Watch LitVM LiteForge testnet blocks land in real time, post messages on-chain, send zkLTC tips and climb the leaderboard.">
+<link rel="icon" href="logo.png">
+<link href="fonts.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#060b18; --bg2:#0a1226; --card:rgba(148,178,255,.06); --card2:rgba(148,178,255,.1);
+  --line:rgba(148,178,255,.16); --txt:#e8eefc; --mut:#93a4c7; --blue:#3b82f6; --cyan:#38e1ff;
+  --silver:linear-gradient(120deg,#f4f7ff 0%,#b9c8e8 35%,#7f97c4 55%,#e6edfb 80%);
+  --grad:linear-gradient(120deg,#2563eb,#06b6d4);
+  --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;overflow-x:hidden;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(900px 500px at 85% -10%,rgba(37,99,235,.35),transparent 60%),
+  radial-gradient(700px 500px at -10% 30%,rgba(6,182,212,.22),transparent 60%),
+  radial-gradient(800px 600px at 50% 115%,rgba(99,102,241,.25),transparent 60%),
+  linear-gradient(180deg,var(--bg),var(--bg2))}
+body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.35;background-image:
+  linear-gradient(rgba(148,178,255,.05) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(148,178,255,.05) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.mono{font-family:"JetBrains Mono",monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+/* header */
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(6,11,24,.72);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:14px;padding:13px 0}
+.logo{width:42px;height:42px;border-radius:12px;box-shadow:0 6px 22px rgba(37,99,235,.45)}
+.brand{font-family:"Space Grotesk";font-weight:700;font-size:20px;letter-spacing:.2px}
+.brand span{background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+.net{font-size:11px;font-weight:700;letter-spacing:.12em;color:#7dd3fc;border:1px solid rgba(56,225,255,.4);padding:4px 9px;border-radius:999px;background:rgba(56,225,255,.08)}
+.hbar .sp{flex:1}
+.live-dot{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mut)}
+.dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.btn{border:0;cursor:pointer;font:600 14px Inter;color:#fff;background:var(--grad);padding:11px 20px;border-radius:12px;transition:.2s;box-shadow:0 8px 24px rgba(37,99,235,.35)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(37,99,235,.5)}
+.btn:disabled{opacity:.55;cursor:wait;transform:none}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);box-shadow:none;color:var(--txt)}
+/* hero */
+.hero{padding:64px 0 30px;text-align:center;position:relative}
+.rings{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:340px;height:340px;pointer-events:none;opacity:.5}
+.rings i{position:absolute;inset:0;border:1px solid rgba(56,225,255,.35);border-radius:50%;animation:ring 4.5s ease-out infinite}
+.rings i:nth-child(2){animation-delay:1.5s}.rings i:nth-child(3){animation-delay:3s}
+@keyframes ring{0%{transform:scale(.25);opacity:.9}100%{transform:scale(1.15);opacity:0}}
+.hero .big-l{font-family:"Space Grotesk";font-size:64px;font-weight:700;line-height:1;background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 30px rgba(56,225,255,.35))}
+h1{font-family:"Space Grotesk";font-size:clamp(38px,6vw,64px);line-height:1.05;margin:14px 0 16px}
+h1 .silver{background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 .blue{background:linear-gradient(120deg,#60a5fa,#38e1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);font-size:17px;max-width:680px;margin:0 auto;line-height:1.65}
+.hero-cta{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.block-ticker{margin-top:30px;display:inline-flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-size:14px;color:var(--mut)}
+.block-ticker b{color:var(--txt);font-family:"JetBrains Mono"}
+.block-ticker .flash{animation:flash .8s}
+@keyframes flash{0%{color:var(--cyan);text-shadow:0 0 14px var(--cyan)}100%{}}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:36px 0 8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;transition:.25s}
+.stat:hover{transform:translateY(-3px);border-color:rgba(56,225,255,.45);background:var(--card2)}
+.stat .k{font-size:11px;font-weight:700;letter-spacing:.13em;color:var(--mut);text-transform:uppercase}
+.stat .v{font-family:"Space Grotesk";font-size:27px;font-weight:700;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .s{font-size:12px;color:var(--mut);margin-top:3px}
+/* layout */
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;margin:26px 0 60px;align-items:start}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;backdrop-filter:blur(8px)}
+.card h2{font-family:"Space Grotesk";font-size:20px;display:flex;align-items:center;gap:10px}
+.card h2 .ic{width:32px;height:32px;border-radius:9px;background:var(--grad);display:grid;place-items:center;font-size:16px;flex:none}
+.card .hint{color:var(--mut);font-size:13px;margin:6px 0 16px;line-height:1.55}
+/* search */
+.searchrow{display:flex;gap:10px}
+input,textarea{width:100%;background:rgba(4,8,20,.65);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:400 14px Inter;padding:12px 14px;outline:none;transition:.2s}
+input:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,225,255,.15)}
+textarea{resize:vertical;min-height:84px;line-height:1.55}
+.result{margin-top:14px;background:rgba(4,8,20,.55);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.9;display:none;word-break:break-all}
+.result.show{display:block;animation:rise .35s}
+.result .rk{color:var(--mut);display:inline-block;min-width:118px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+/* blocks feed */
+.feed{display:flex;flex-direction:column;gap:9px;max-height:430px;overflow:hidden;position:relative}
+.feed::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(transparent,rgba(8,14,30,.92));pointer-events:none}
+.blk{display:flex;align-items:center;gap:14px;background:rgba(4,8,20,.5);border:1px solid var(--line);border-radius:13px;padding:12px 15px;animation:slidein .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes slidein{from{opacity:0;transform:translateY(-14px) scale(.98)}to{opacity:1}}
+.blk .cube{width:38px;height:38px;flex:none;border-radius:10px;background:linear-gradient(140deg,rgba(96,165,250,.35),rgba(56,225,255,.12));border:1px solid rgba(56,225,255,.35);display:grid;place-items:center;font-size:17px}
+.blk .n{font-family:"JetBrains Mono";font-weight:600;font-size:15px}
+.blk .m{color:var(--mut);font-size:12.5px;margin-top:2px}
+.blk .tx{margin-left:auto;text-align:right;flex:none}
+.blk .tx b{font-family:"Space Grotesk";font-size:17px}
+.blk .tx span{display:block;color:var(--mut);font-size:11px;letter-spacing:.08em}
+/* wall */
+.msg{background:rgba(4,8,20,.5);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;animation:rise .4s;transition:.2s}
+.msg:hover{border-color:rgba(56,225,255,.4)}
+.msg .top{display:flex;align-items:center;gap:11px}
+.avatar{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-family:"Space Grotesk";color:#06101f}
+.msg .name{font-weight:700}
+.msg .addr{color:var(--mut);font-size:12px;font-family:"JetBrains Mono"}
+.msg .time{margin-left:auto;color:var(--mut);font-size:12px;flex:none}
+.msg .text{margin:11px 0 12px;line-height:1.65;font-size:15px;word-wrap:break-word}
+.msg .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--mut)}
+.chip.tip{color:#fcd34d;border-color:rgba(252,211,77,.4);background:rgba(252,211,77,.08)}
+.like{cursor:pointer;transition:.15s}.like:hover{color:#fb7185;border-color:rgba(251,113,133,.5)}
+.like.on{color:#fb7185;border-color:rgba(251,113,133,.6);background:rgba(251,113,133,.1)}
+.skel{height:104px;border-radius:14px;margin-bottom:12px;background:linear-gradient(100deg,var(--card) 40%,var(--card2) 50%,var(--card) 60%);background-size:200% 100%;animation:shim 1.3s infinite}
+@keyframes shim{to{background-position:-200% 0}}
+.empty{text-align:center;color:var(--mut);padding:34px 10px;line-height:1.7}
+.empty .e{font-size:38px;display:block;margin-bottom:8px}
+/* form */
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+label{font-size:12px;font-weight:700;letter-spacing:.09em;color:var(--mut);text-transform:uppercase;display:block;margin-bottom:7px}
+.count{font-size:12px;color:var(--mut);text-align:right;margin-top:5px}
+.tips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px}
+.tipchip{cursor:pointer;font:600 13px Inter;color:var(--mut);background:rgba(4,8,20,.6);border:1px solid var(--line);border-radius:999px;padding:8px 15px;transition:.15s}
+.tipchip:hover{border-color:var(--cyan);color:var(--txt)}
+.tipchip.on{background:var(--grad);color:#fff;border-color:transparent}
+.wfull{width:100%}
+/* leaderboard */
+.lb{display:flex;flex-direction:column;gap:9px}
+.lbrow{display:flex;align-items:center;gap:12px;background:rgba(4,8,20,.5);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.lbrow .rank{font-family:"Space Grotesk";font-weight:700;width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--card2)}
+.lbrow:nth-child(1) .rank{background:linear-gradient(140deg,#f59e0b,#fcd34d);color:#3a2403}
+.lbrow:nth-child(2) .rank{background:linear-gradient(140deg,#cbd5e1,#f1f5f9);color:#1e293b}
+.lbrow:nth-child(3) .rank{background:linear-gradient(140deg,#b45309,#f59e0b);color:#2c1503}
+.lbrow .who{font-family:"JetBrains Mono";font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbrow .amt{margin-left:auto;font-weight:700;font-family:"Space Grotesk";white-space:nowrap}
+.jar{text-align:center;padding:6px 0 2px}
+.jar .amt{font-family:"Space Grotesk";font-size:40px;font-weight:700;background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+.jar .lbl{color:var(--mut);font-size:13px;margin:2px 0 16px}
+footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mut);font-size:13.5px;line-height:2}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,90px);background:#0b1730;border:1px solid rgba(56,225,255,.45);color:var(--txt);padding:13px 20px;border-radius:13px;font-size:14px;z-index:99;transition:.35s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 18px 44px rgba(0,0,0,.55);max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+@media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.hero{padding-top:44px}}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.frow{grid-template-columns:1fr}.brand{font-size:17px}.net{display:none}.live-dot span{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap hbar">
+  <img class="logo" src="logo.png" alt="LiteForge Pulse logo">
+  <div class="brand">LiteForge <span>Pulse</span></div>
+  <div class="net">LITVM TESTNET · 4441</div>
+  <div class="sp"></div>
+  <div class="live-dot"><i class="dot"></i><span id="connState">connecting…</span></div>
+  <button class="btn" id="connectBtn">Connect Wallet</button>
+</div></header>
+
+<section class="hero wrap">
+  <div class="rings"><i></i><i></i><i></i></div>
+  <div class="big-l">Ł</div>
+  <h1>The <span class="silver">Litecoin</span> EVM,<br><span class="blue">alive on-chain.</span></h1>
+  <p class="sub">Watch LitVM LiteForge blocks land in real time, leave a message on the
+  on-chain wall, and tip zkLTC to climb the leaderboard. Every post, like and tip is a real testnet transaction.</p>
+  <div class="hero-cta">
+    <a href="#wall"><button class="btn">✍️ Post on the wall</button></a>
+    <a href="#live"><button class="btn ghost">⛓️ Watch live blocks</button></a>
+  </div>
+  <div class="block-ticker"><i class="dot"></i> Latest block <b id="tickerBlock">—</b> · <span id="tickerAge">syncing</span></div>
+
+  <div class="stats">
+    <div class="stat"><div class="k">Latest block</div><div class="v" id="stBlock">—</div><div class="s">LiteForge · chain 4441</div></div>
+    <div class="stat"><div class="k">Block time</div><div class="v" id="stBlockTime">—</div><div class="s">rolling average</div></div>
+    <div class="stat"><div class="k">Gas price</div><div class="v" id="stGas">—</div><div class="s">zkLTC network fee</div></div>
+    <div class="stat"><div class="k">Wall messages</div><div class="v" id="stMsgs">—</div><div class="s">stored on-chain</div></div>
+    <div class="stat"><div class="k">Tips sent</div><div class="v" id="stTips">—</div><div class="s">zkLTC lifetime</div></div>
+  </div>
+</section>
+
+<main class="wrap grid">
+  <div class="col">
+    <section class="card" id="live">
+      <h2><span class="ic">⛓️</span> Live blocks</h2>
+      <p class="hint">New LiteForge blocks stream in as they are forged. Click any block to open it in the explorer.</p>
+      <div class="feed" id="feed"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="ic">🔎</span> Explorer search</h2>
+      <p class="hint">Look up any address, transaction hash or block number on LiteForge.</p>
+      <div class="searchrow">
+        <input id="searchInput" placeholder="0x address, tx hash, or block number…" autocomplete="off" spellcheck="false">
+        <button class="btn" id="searchBtn">Search</button>
+      </div>
+      <div class="result" id="searchResult"></div>
+    </section>
+
+    <section class="card" id="wall">
+      <h2><span class="ic">🧱</span> The on-chain wall</h2>
+      <p class="hint">Messages live forever in the LiteForge Pulse contract. Like the ones you enjoy — likes are on-chain too.</p>
+      <div id="wallList"><div class="skel"></div><div class="skel"></div></div>
+      <button class="btn ghost wfull" id="moreBtn" style="display:none">Load older messages</button>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2><span class="ic">✍️</span> Post a message</h2>
+      <p class="hint">Connect a wallet on LitVM testnet (chain 4441). Attach a zkLTC tip to stand out and enter the leaderboard.</p>
+      <div class="frow">
+        <div><label>Display name</label><input id="nameInput" maxlength="32" placeholder="satoshi"></div>
+        <div><label>Tip (zkLTC, optional)</label><input id="tipInput" type="number" min="0" step="0.001" placeholder="0.000"></div>
+      </div>
+      <div class="tips" id="tipChips">
+        <button class="tipchip on" data-v="0">No tip</button>
+        <button class="tipchip" data-v="0.001">0.001</button>
+        <button class="tipchip" data-v="0.01">0.01</button>
+        <button class="tipchip" data-v="0.05">0.05</button>
+        <button class="tipchip" data-v="0.1">0.1 zkLTC</button>
+      </div>
+      <label>Message</label>
+      <textarea id="textInput" maxlength="280" placeholder="Say something the chain will remember…"></textarea>
+      <div class="count"><span id="charCount">0</span> / 280</div>
+      <button class="btn wfull" id="postBtn" style="margin-top:12px">Post on-chain</button>
+    </section>
+
+    <section class="card">
+      <h2><span class="ic">🫙</span> Tip jar</h2>
+      <div class="jar">
+        <div class="amt" id="jarAmt">—</div>
+        <div class="lbl">zkLTC in the jar · <span id="jarTippers">0</span> tippers</div>
+      </div>
+      <div class="frow">
+        <input id="jarInput" type="number" min="0" step="0.001" placeholder="0.01 zkLTC">
+        <button class="btn" id="jarBtn">Send tip</button>
+      </div>
+      <p class="hint" style="margin:12px 0 0">No message needed — tips go straight to the Pulse contract and count toward the leaderboard.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="ic">🏆</span> Top tippers</h2>
+      <p class="hint">Ranked by lifetime zkLTC tipped, read directly from the contract.</p>
+      <div class="lb" id="leaderboard"><div class="skel" style="height:52px"></div><div class="skel" style="height:52px"></div></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="ic">📜</span> Contract</h2>
+      <p class="hint">LiteForge Pulse — message wall, likes, tip jar and leaderboard in one verified-on-chain contract.</p>
+      <div class="result show" style="margin-top:0">
+        <span class="rk">Address</span><a class="mono" id="contractLink" target="_blank" rel="noopener"></a><br>
+        <span class="rk">Network</span>LitVM LiteForge Testnet (4441)<br>
+        <span class="rk">Gas token</span>zkLTC<br>
+        <span class="rk">RPC</span><span class="mono" style="font-size:12px">rpc.testnet.liteforge.zeeve.net</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap">
+  <img class="logo" src="logo.png" alt="" style="width:30px;height:30px;border-radius:8px">
+  <span><b style="color:var(--txt)">LiteForge Pulse</b> · built for the LitVM ecosystem · testnet only, zkLTC has no real value</span>
+  <span style="margin-left:auto"><a href="https://testnet.litvm.com" target="_blank" rel="noopener">LitVM Hub</a> · <a href="https://explorer.testnet.liteforge.zeeve.net/" target="_blank" rel="noopener">Explorer</a> · <a href="https://x.com/flynq9" target="_blank" rel="noopener">@flynq9</a></span>
+</div></footer>
+<div class="toast" id="toast"></div>
+
+<script src="ethers.min.js"></script>
+<script>
+const RPC = new URLSearchParams(location.search).get('rpc') || 'https://rpc.testnet.liteforge.zeeve.net/';
+const EXPLORER = 'https://explorer.testnet.liteforge.zeeve.net';
+const CONTRACT = '0x8e244eD2932569Fc44284c86D19462Ac5Bf8f8C1';
+const ABI = [
+  'function postMessage(string name,string text) payable returns (uint256)',
+  'function tip() payable',
+  'function likeMessage(uint256 id)',
+  'function messageCount() view returns (uint256)',
+  'function getMessages(uint256 offset,uint256 limit) view returns (tuple(address author,string name,string text,uint256 tip,uint256 likes,uint256 timestamp)[])',
+  'function getTopTippers(uint256 limit) view returns (address[],uint256[])',
+  'function stats() view returns (uint256,uint256,uint256,uint256,uint256)',
+  'function hasLiked(uint256,address) view returns (bool)',
+  'event MessagePosted(uint256 indexed id,address indexed author,string name,uint256 tip,uint256 timestamp)'
+];
+const provider = new ethers.JsonRpcProvider(RPC, 4441);
+const readContract = new ethers.Contract(CONTRACT, ABI, provider);
+let signer = null, myAddress = null, wallOffset = 0, totalMsgs = 0;
+const $ = id => document.getElementById(id);
+const short = a => a.slice(0,6) + '…' + a.slice(-4);
+const fmt = (wei, d=4) => Number(ethers.formatEther(wei)).toLocaleString(undefined,{maximumFractionDigits:d});
+function toast(msg, ms=4200){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),ms); }
+function ago(ts){ const s=Math.max(0,Math.floor(Date.now()/1000)-Number(ts));
+  if(s<5)return'just now'; if(s<60)return s+'s ago'; if(s<3600)return Math.floor(s/60)+'m ago';
+  if(s<86400)return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; }
+function avatarColor(addr){ let h=0; for(const c of addr) h=(h*31+c.charCodeAt(0))%360;
+  return `linear-gradient(140deg,hsl(${h} 85% 72%),hsl(${(h+50)%360} 85% 58%))`; }
+$('contractLink').textContent = short(CONTRACT);
+$('contractLink').href = `${EXPLORER}/address/${CONTRACT}`;
+
+/* ---------- live blocks ---------- */
+let lastBlock = 0, blockTimes = [], polling = false;
+async function pollBlocks(){
+  if(polling) return; polling = true;
+  try{
+    const n = await provider.getBlockNumber();
+    $('connState').textContent = 'live';
+    if(n === lastBlock){ polling=false; return; }
+    const from = lastBlock ? Math.max(lastBlock+1, n-5) : n-5;
+    for(let b=from; b<=n; b++){
+      const blk = await provider.getBlock(b);
+      if(!blk) continue;
+      blockTimes.push(blk.timestamp); if(blockTimes.length>12) blockTimes.shift();
+      const el = document.createElement('div'); el.className='blk';
+      el.innerHTML = `<div class="cube">🧊</div>
+        <div><a class="n" target="_blank" rel="noopener" href="${EXPLORER}/block/${blk.number}">#${blk.number.toLocaleString()}</a>
+        <div class="m mono">${short(blk.hash)} · miner ${short(blk.miner||'0x0000000000000000000000000000000000000000')}</div></div>
+        <div class="tx"><b>${blk.transactions.length}</b><span>TXS · ${ago(blk.timestamp).toUpperCase()}</span></div>`;
+      const feed=$('feed'); if(lastBlock===0 && b===from) feed.innerHTML='';
+      feed.prepend(el);
+      while(feed.children.length>9) feed.lastChild.remove();
+    }
+    lastBlock = n;
+    const tb=$('tickerBlock'); tb.textContent='#'+n.toLocaleString();
+    tb.classList.remove('flash'); void tb.offsetWidth; tb.classList.add('flash');
+    $('stBlock').textContent = n.toLocaleString();
+    if(blockTimes.length>2){
+      const dt=(blockTimes[blockTimes.length-1]-blockTimes[0])/(blockTimes.length-1);
+      $('stBlockTime').textContent = dt.toFixed(1)+'s';
+    }
+    const fee = await provider.getFeeData();
+    if(fee.gasPrice) $('stGas').textContent = Number(ethers.formatUnits(fee.gasPrice,'gwei')).toLocaleString(undefined,{maximumFractionDigits:4})+' gwei';
+  }catch(e){ $('connState').textContent='reconnecting…'; }
+  polling = false;
+}
+setInterval(()=>{ if(lastBlock) $('tickerAge').textContent='forging new blocks'; },1000);
+pollBlocks(); setInterval(pollBlocks, 3000);
+
+/* ---------- wall + stats + leaderboard ---------- */
+async function loadStats(){
+  try{
+    const [msgs,tippers,tips,likes,bal] = await readContract.stats();
+    totalMsgs = Number(msgs);
+    $('stMsgs').textContent = totalMsgs.toLocaleString();
+    $('stTips').textContent = fmt(tips);
+    $('jarAmt').textContent = fmt(bal)+' zkLTC';
+    $('jarTippers').textContent = Number(tippers).toLocaleString();
+  }catch(e){}
+}
+async function loadWall(reset=true){
+  if(reset){ wallOffset=0; $('wallList').innerHTML='<div class="skel"></div><div class="skel"></div>'; }
+  try{
+    const page = await readContract.getMessages(wallOffset, 10);
+    if(reset) $('wallList').innerHTML='';
+    if(!page.length && reset){
+      $('wallList').innerHTML='<div class="empty"><span class="e">🌌</span>The wall is empty.<br>Be the first voice on LiteForge.</div>';
+    }
+    page.forEach((m,i)=>{
+      const id = totalMsgs - 1 - wallOffset - i;
+      const el=document.createElement('div'); el.className='msg';
+      el.innerHTML=`<div class="top">
+          <div class="avatar" style="background:${avatarColor(m.author)}">${(m.name[0]||'Ł').toUpperCase()}</div>
+          <div><div class="name"></div><a class="addr" target="_blank" rel="noopener" href="${EXPLORER}/address/${m.author}">${short(m.author)}</a></div>
+          <div class="time">${ago(m.timestamp)}</div></div>
+        <div class="text"></div>
+        <div class="foot">
+          <button class="chip like" data-like="${id}">♥ <span>${Number(m.likes)}</span></button>
+          ${m.tip>0n?`<span class="chip tip">🫙 tipped ${fmt(m.tip)} zkLTC</span>`:''}
+          <span class="chip mono">#${id}</span>
+        </div>`;
+      el.querySelector('.name').textContent=m.name;
+      el.querySelector('.text').textContent=m.text;
+      $('wallList').appendChild(el);
+    });
+    wallOffset += page.length;
+    $('moreBtn').style.display = wallOffset < totalMsgs ? 'block' : 'none';
+    document.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>like(b));
+    if(myAddress) markLiked();
+  }catch(e){ if(reset) $('wallList').innerHTML='<div class="empty"><span class="e">⚠️</span>Could not read the wall right now.<br>Retrying automatically…</div>'; }
+}
+async function markLiked(){
+  for(const b of document.querySelectorAll('[data-like]')){
+    try{ if(await readContract.hasLiked(BigInt(b.dataset.like), myAddress)) b.classList.add('on'); }catch(e){}
+  }
+}
+async function loadLeaderboard(){
+  try{
+    const [addrs, amounts] = await readContract.getTopTippers(8);
+    const lb=$('leaderboard');
+    if(!addrs.length){ lb.innerHTML='<div class="empty"><span class="e">🏆</span>No tippers yet.<br>The crown is waiting.</div>'; return; }
+    lb.innerHTML='';
+    addrs.forEach((a,i)=>{
+      const el=document.createElement('div'); el.className='lbrow';
+      el.innerHTML=`<div class="rank">${i+1}</div>
+        <div class="avatar" style="width:32px;height:32px;background:${avatarColor(a)}">${a[2].toUpperCase()}</div>
+        <a class="who" target="_blank" rel="noopener" href="${EXPLORER}/address/${a}">${short(a)}</a>
+        <div class="amt">${fmt(amounts[i])} zkLTC</div>`;
+      lb.appendChild(el);
+    });
+  }catch(e){}
+}
+async function refreshAll(){ await loadStats(); await loadWall(true); await loadLeaderboard(); }
+refreshAll(); setInterval(()=>{ loadStats(); loadLeaderboard(); }, 20000);
+$('moreBtn').onclick=()=>loadWall(false);
+
+/* ---------- wallet ---------- */
+async function connect(){
+  if(!window.ethereum){ toast('No wallet found — install MetaMask or Rabby, then add LitVM testnet (chain 4441).'); return false; }
+  try{
+    const bp = new ethers.BrowserProvider(window.ethereum);
+    const accounts = await bp.send('eth_requestAccounts', []);
+    try{ await bp.send('wallet_switchEthereumChain', [{chainId:'0x1159'}]); }
+    catch(e){
+      if(e.code===4902 || /Unrecognized chain/i.test(e.message||'')){
+        await bp.send('wallet_addEthereumChain', [{chainId:'0x1159', chainName:'LitVM LiteForge Testnet',
+          nativeCurrency:{name:'zkLTC',symbol:'zkLTC',decimals:18}, rpcUrls:[RPC], blockExplorerUrls:[EXPLORER]}]);
+      } else throw e;
+    }
+    signer = await bp.getSigner(); myAddress = accounts[0];
+    $('connectBtn').textContent = 'Ł ' + short(myAddress);
+    toast('Wallet connected on LitVM testnet: ' + short(myAddress));
+    markLiked();
+    return true;
+  }catch(e){ toast('Connection cancelled or failed.'); return false; }
+}
+$('connectBtn').onclick=connect;
+async function writeContract(){ if(!signer && !(await connect())) return null; return new ethers.Contract(CONTRACT, ABI, signer); }
+
+$('textInput').oninput=e=>$('charCount').textContent=e.target.value.length;
+$('tipChips').addEventListener('click',e=>{
+  const b=e.target.closest('.tipchip'); if(!b) return;
+  document.querySelectorAll('.tipchip').forEach(c=>c.classList.remove('on')); b.classList.add('on');
+  $('tipInput').value = b.dataset.v==='0' ? '' : b.dataset.v;
+});
+$('postBtn').onclick=async()=>{
+  const name=$('nameInput').value.trim(), text=$('textInput').value.trim();
+  if(!name) return toast('Pick a display name first.');
+  if(!text) return toast('Write a message first.');
+  const c=await writeContract(); if(!c) return;
+  const btn=$('postBtn'); btn.disabled=true; btn.textContent='Posting on-chain…';
+  try{
+    const tip=$('tipInput').value ? ethers.parseEther($('tipInput').value) : 0n;
+    const tx=await c.postMessage(name,text,{value:tip});
+    toast('Transaction sent — waiting for the block…');
+    await tx.wait();
+    toast('🎉 Your message is on the LiteForge wall forever.');
+    $('textInput').value=''; $('charCount').textContent='0';
+    await refreshAll();
+  }catch(e){ toast('Post failed: '+(e.shortMessage||e.message||'rejected').slice(0,120)); }
+  btn.disabled=false; btn.textContent='Post on-chain';
+};
+$('jarBtn').onclick=async()=>{
+  const v=$('jarInput').value; if(!v||Number(v)<=0) return toast('Enter a tip amount in zkLTC.');
+  const c=await writeContract(); if(!c) return;
+  const btn=$('jarBtn'); btn.disabled=true; btn.textContent='Tipping…';
+  try{
+    const tx=await c.tip({value:ethers.parseEther(v)});
+    toast('Tip sent — waiting for the block…'); await tx.wait();
+    toast('🫙 Tip landed. Check the leaderboard!');
+    $('jarInput').value=''; await loadStats(); await loadLeaderboard();
+  }catch(e){ toast('Tip failed: '+(e.shortMessage||e.message||'rejected').slice(0,120)); }
+  btn.disabled=false; btn.textContent='Send tip';
+};
+async function like(btn){
+  if(btn.classList.contains('on')) return toast('You already liked this one ♥');
+  const c=await writeContract(); if(!c) return;
+  btn.disabled=true;
+  try{
+    const tx=await c.likeMessage(BigInt(btn.dataset.like)); await tx.wait();
+    btn.classList.add('on');
+    btn.querySelector('span').textContent=Number(btn.querySelector('span').textContent)+1;
+    toast('♥ Like recorded on-chain.');
+  }catch(e){ toast('Like failed: '+(e.shortMessage||e.message||'rejected').slice(0,120)); }
+  btn.disabled=false;
+}
+
+/* ---------- search ---------- */
+async function search(){
+  const q=$('searchInput').value.trim(), box=$('searchResult');
+  if(!q) return;
+  box.className='result show'; box.textContent='Searching LiteForge…';
+  try{
+    if(/^\d+$/.test(q)){
+      const blk=await provider.getBlock(Number(q));
+      if(!blk) throw new Error('Block not found');
+      box.innerHTML=`<span class="rk">Block</span><a target="_blank" rel="noopener" href="${EXPLORER}/block/${blk.number}">#${blk.number.toLocaleString()}</a><br>
+        <span class="rk">Hash</span><span class="mono">${blk.hash}</span><br>
+        <span class="rk">Transactions</span>${blk.transactions.length}<br>
+        <span class="rk">Miner</span><a class="mono" target="_blank" rel="noopener" href="${EXPLORER}/address/${blk.miner}">${blk.miner}</a><br>
+        <span class="rk">Time</span>${new Date(blk.timestamp*1000).toLocaleString()} (${ago(blk.timestamp)})`;
+    } else if(/^0x[0-9a-fA-F]{64}$/.test(q)){
+      const [tx,rc]=await Promise.all([provider.getTransaction(q),provider.getTransactionReceipt(q)]);
+      if(!tx) throw new Error('Transaction not found');
+      box.innerHTML=`<span class="rk">Transaction</span><a class="mono" target="_blank" rel="noopener" href="${EXPLORER}/tx/${q}">${short(q)}</a><br>
+        <span class="rk">Status</span>${rc?(rc.status===1?'✅ Success':'❌ Reverted'):'⏳ Pending'}<br>
+        <span class="rk">From</span><a class="mono" target="_blank" rel="noopener" href="${EXPLORER}/address/${tx.from}">${tx.from}</a><br>
+        <span class="rk">To</span>${tx.to?`<a class="mono" target="_blank" rel="noopener" href="${EXPLORER}/address/${tx.to}">${tx.to}</a>`:'contract creation'}<br>
+        <span class="rk">Value</span>${fmt(tx.value)} zkLTC · block ${tx.blockNumber?tx.blockNumber.toLocaleString():'—'}`;
+    } else if(/^0x[0-9a-fA-F]{40}$/.test(q)){
+      const [bal,nonce,code]=await Promise.all([provider.getBalance(q),provider.getTransactionCount(q),provider.getCode(q)]);
+      box.innerHTML=`<span class="rk">Address</span><a class="mono" target="_blank" rel="noopener" href="${EXPLORER}/address/${q}">${q}</a><br>
+        <span class="rk">Balance</span>${fmt(bal,6)} zkLTC<br>
+        <span class="rk">Transactions</span>${nonce.toLocaleString()} sent<br>
+        <span class="rk">Type</span>${code!=='0x'?'📜 Smart contract ('+((code.length-2)/2).toLocaleString()+' bytes)':'👛 Wallet'}`;
+    } else throw new Error('Enter an address, tx hash, or block number');
+  }catch(e){ box.innerHTML='⚠️ '+(e.message||'Not found on LiteForge'); }
+}
+$('searchBtn').onclick=search;
+$('searchInput').addEventListener('keydown',e=>{ if(e.key==='Enter') search(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+import { ethers } from 'ethers';
+import { readFileSync } from 'node:fs';
+const dep = JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url)));
+const p = new ethers.JsonRpcProvider(dep.rpc, 4441);
+const c = new ethers.Contract(dep.contract, dep.abi, p);
+console.log('chain', (await p.getNetwork()).chainId.toString(), 'block', await p.getBlockNumber());
+console.log('code bytes', ((await p.getCode(dep.contract)).length - 2) / 2);
+console.log('stats', (await c.stats()).map(String).join('/'));
+const msgs = await c.getMessages(0, 10);
+msgs.forEach(m => console.log('msg:', m.name, '|', m.text.slice(0, 60), '| tip', ethers.formatEther(m.tip)));
+const [a, amt] = await c.getTopTippers(5);
+a.forEach((x, i) => console.log('tipper', x, ethers.formatEther(amt[i])));
+console.log('deployer balance', ethers.formatEther(await p.getBalance('0xf55525c463467c1b015c564281801c8c454936df')));
