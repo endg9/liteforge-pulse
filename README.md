@@ -20,7 +20,7 @@ on LitVM LiteForge Testnet. Source: [`contracts/LiteForgePulse.sol`](contracts/L
 ## Run locally
 
 ```bash
-npx serve public        # or: python3 -m http.server -d public
+npx serve docs
 npm install             # only needed for deploy/verify scripts
 node scripts/verify.mjs # read live contract state
 ```
